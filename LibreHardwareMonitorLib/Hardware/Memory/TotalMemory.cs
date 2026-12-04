@@ -19,6 +19,9 @@ internal sealed class TotalMemory : Hardware
 
         PhysicalMemoryLoad = new Sensor("Memory", 0, SensorType.Load, this, settings);
         ActivateSensor(PhysicalMemoryLoad);
+
+        PhysicalMemoryClock = new Sensor("Memory Clock", 0, SensorType.Clock, this, settings);
+        ActivateSensor(PhysicalMemoryClock);
     }
 
     public override HardwareType HardwareType => HardwareType.Memory;
@@ -28,6 +31,8 @@ internal sealed class TotalMemory : Hardware
     internal Sensor PhysicalMemoryLoad { get; }
 
     internal Sensor PhysicalMemoryUsed { get; }
+
+    internal Sensor PhysicalMemoryClock { get; }
 
     public override void Update()
     {

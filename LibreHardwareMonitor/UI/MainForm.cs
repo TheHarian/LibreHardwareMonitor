@@ -12,6 +12,7 @@ using System.Drawing;
 using System.IO;
 using System.Linq;
 using System.Runtime.InteropServices;
+using System.Text;
 using System.Windows.Forms;
 using Aga.Controls.Tree;
 using Aga.Controls.Tree.NodeControls;
@@ -55,6 +56,9 @@ public sealed partial class MainForm : Form
     private readonly SystemTray _systemTray;
     private readonly UnitManager _unitManager;
     private readonly UpdateVisitor _updateVisitor = new();
+
+    public readonly UserOption _runSerial;
+    private readonly Serial _serial;
 
     private int _delayCount;
     private Form _plotForm;
@@ -231,7 +235,7 @@ public sealed partial class MainForm : Form
         showMax.Changed += delegate { treeView.Columns[3].IsVisible = showMax.Value; };
 
         _ = new UserOption("startMinMenuItem", false, startMinMenuItem, _settings);
-        _minimizeToTray = new UserOption("minTrayMenuItem", true, minTrayMenuItem, _settings);
+        _minimizeToTray = new UserOption("minTrayMenuItem", false, minTrayMenuItem, _settings);
         _minimizeToTray.Changed += delegate { _systemTray.IsMainIconEnabled = _minimizeToTray.Value; };
 
         _minimizeOnClose = new UserOption("minCloseMenuItem", false, minCloseMenuItem, _settings);
@@ -323,6 +327,19 @@ public sealed partial class MainForm : Form
         };
 
         authWebServerMenuItem.Checked = _settings.GetValue("authenticationEnabled", false);
+
+        _serial = new Serial();
+        _runSerial = new UserOption("runSerialMenuItem", false, runSerialMenuItem, _settings);
+        _runSerial.Changed += delegate (object sender, EventArgs e) {
+            if (_runSerial.Value)
+            {
+                _serial.Open();
+            }
+            else
+            {
+                _serial.Close();
+            }
+        };
 
         _logSensors = new UserOption("logSensorsMenuItem", false, logSensorsMenuItem, _settings);
 
@@ -928,8 +945,71 @@ public sealed partial class MainForm : Form
         CloseApplication();
     }
 
+    private static float GetData(Computer computer, HardwareType type, SensorType sensorType, string Name)
+    {
+        float sensorData = -1;
+        IHardware[] elements = computer.Hardware.Where(device => device.HardwareType == type).ToArray();
+        if (elements.Count() > 0)
+        {
+            foreach (IHardware hardware in elements)
+            {
+                ISensor[] data = hardware.Sensors.Where(x => x.Name == Name
+                    && x.SensorType == sensorType).ToArray();
+                if (data.Count() != 0)
+                {
+                    sensorData = data.Average(data => data.Value.Value);
+                }
+            }
+        }
+        return sensorData;
+    }
+
+    private static float GetGpuData(Computer computer, SensorType sensorType, String Name)
+    {
+        float gpuAmd = GetData(computer, HardwareType.GpuAmd, sensorType, Name);
+        float gpuNvidia = GetData(computer, HardwareType.GpuNvidia, sensorType, Name);
+        float gpuIntel = GetData(computer, HardwareType.GpuIntel, sensorType, Name);
+        float max = Math.Max(gpuAmd, gpuNvidia);
+        max = Math.Max(max, gpuIntel);
+
+        return max;
+    }
+
     private void Timer_Tick(object sender, EventArgs e)
     {
+        _computer.Accept(_updateVisitor);
+
+        {
+            int ramTotal = (int)Math.Round(GetData(_computer, HardwareType.Memory, SensorType.Data, "Memory Used")
+                + GetData(_computer, HardwareType.Memory, SensorType.Data, "Memory Available"));
+
+            List<float> data = new List<float>
+        {
+            (int)Math.Round(GetData(_computer, HardwareType.Cpu, SensorType.Load, "CPU Total")),
+            (int)Math.Round(GetData(_computer, HardwareType.Cpu, SensorType.Temperature, "Core (Tctl/Tdie)")),
+            (int)Math.Round(GetData(_computer, HardwareType.Cpu, SensorType.Clock, "Core #1")),
+            (int)Math.Round(GetData(_computer, HardwareType.Cpu, SensorType.Power, "Package")),
+
+            (int)Math.Round(GetGpuData(_computer, SensorType.Load, "GPU Core")),
+            (int)Math.Round(GetGpuData(_computer, SensorType.Temperature, "GPU Core")),
+            (int)Math.Round(GetGpuData(_computer, SensorType.Clock, "GPU Core")),
+            (int)Math.Round(GetGpuData(_computer, SensorType.Power, "GPU Package")),
+
+            (int)Math.Round(GetData(_computer, HardwareType.Memory, SensorType.Load, "Memory")),
+            ramTotal,
+            (int)(GetData(_computer, HardwareType.Memory, SensorType.Data, "Memory Used") * 10),
+            (int)Math.Round(GetData(_computer, HardwareType.Memory, SensorType.Clock, "Memory Clock")),
+
+            (int)Math.Round(GetGpuData(_computer, SensorType.Load, "GPU Memory")),
+            (int)Math.Round(GetGpuData(_computer, SensorType.SmallData, "GPU Memory Total") / 1024),
+            (int)Math.Round(GetGpuData(_computer, SensorType.SmallData, "GPU Memory Used") / 1024 * 10),
+            (int)Math.Round(GetGpuData(_computer, SensorType.Clock, "GPU Memory")),
+        };
+            string sendData = string.Join(";", data.Select(T => T.ToString()).ToArray());
+            _serial.Write(Encoding.ASCII.GetBytes(sendData));
+            _serial.Write(Encoding.ASCII.GetBytes("E"));
+
+        }
         treeView.Invalidate();
         _systemTray.Redraw();
         _gadget?.Redraw();
@@ -1439,5 +1519,15 @@ public sealed partial class MainForm : Form
         perSessionFileRotationMenuItem.Checked = false;
         _logger.FileRotationMethod = LoggerFileRotation.Daily;
         _settings.SetValue("logger.fileRotation", (int)LoggerFileRotation.Daily);
+    }
+
+    public Serial Serial
+    {
+        get { return _serial; }
+    }
+
+    private void serialConfigMenuItem_Click(object sender, EventArgs e)
+    {
+        new SerialForm(this).ShowDialog();
     }
 }

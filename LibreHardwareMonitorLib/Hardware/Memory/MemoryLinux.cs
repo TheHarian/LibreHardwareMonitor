@@ -27,6 +27,7 @@ internal static class MemoryLinux
                 memory.PhysicalMemoryUsed.Value = usedMemoryGb;
                 memory.PhysicalMemoryAvailable.Value = totalMemoryGb;
                 memory.PhysicalMemoryLoad.Value = 100.0f * (usedMemoryGb / totalMemoryGb);
+                memory.PhysicalMemoryClock.Value = GetMemorySpeed();
             }
         }
         catch
@@ -34,6 +35,7 @@ internal static class MemoryLinux
             memory.PhysicalMemoryUsed.Value = null;
             memory.PhysicalMemoryAvailable.Value = null;
             memory.PhysicalMemoryLoad.Value = null;
+            memory.PhysicalMemoryClock.Value = null;
         }
     }
 
@@ -69,5 +71,32 @@ internal static class MemoryLinux
         string valueAsString = valueWithUnit.Split(' ').First();
 
         return long.Parse(valueAsString);
+    }
+
+    private static float GetMemorySpeed()
+    {
+        string[] speedFiles = { "/sys/class/dmi/id/memory_speed", "/sys/class/dmi/id/memory_clock" };
+
+        foreach (string filePath in speedFiles)
+        {
+            try
+            {
+                if (File.Exists(filePath))
+                {
+                    string content = File.ReadAllText(filePath).Trim();
+                    string digitsOnly = new string(content.Where(char.IsDigit).ToArray());
+                    
+                    if (!string.IsNullOrEmpty(digitsOnly) && float.TryParse(digitsOnly, out float speed))
+                    {
+                        return speed;
+                    }
+                }
+            }
+            catch
+            {
+            }
+        }
+
+        return 0;
     }
 }

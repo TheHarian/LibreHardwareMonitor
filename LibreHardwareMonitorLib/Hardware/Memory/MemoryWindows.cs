@@ -4,6 +4,7 @@
 // Partial Copyright (C) Michael Möller <mmoeller@openhardwaremonitor.org> and Contributors.
 // All Rights Reserved.
 
+using System.Management;
 using Windows.Win32;
 using Windows.Win32.System.SystemInformation;
 
@@ -21,6 +22,7 @@ internal static unsafe class MemoryWindows
         memory.PhysicalMemoryUsed.Value = (float)(status.ullTotalPhys - status.ullAvailPhys) / (1024 * 1024 * 1024);
         memory.PhysicalMemoryAvailable.Value = (float)status.ullAvailPhys / (1024 * 1024 * 1024);
         memory.PhysicalMemoryLoad.Value = 100.0f - ((100.0f * status.ullAvailPhys) / status.ullTotalPhys);
+        memory.PhysicalMemoryClock.Value = GetMemorySpeed();
     }
 
     public static void Update(VirtualMemory memory)
@@ -33,5 +35,26 @@ internal static unsafe class MemoryWindows
         memory.VirtualMemoryUsed.Value = (float)(status.ullTotalPageFile - status.ullAvailPageFile) / (1024 * 1024 * 1024);
         memory.VirtualMemoryAvailable.Value = (float)status.ullAvailPageFile / (1024 * 1024 * 1024);
         memory.VirtualMemoryLoad.Value = 100.0f - ((100.0f * status.ullAvailPageFile) / status.ullTotalPageFile);
+    }
+
+    private static float GetMemorySpeed()
+    {
+        try
+        {
+            using (ManagementObjectSearcher searcher = new ManagementObjectSearcher("SELECT Speed FROM Win32_PhysicalMemory"))
+            {
+                foreach (ManagementObject obj in searcher.Get())
+                {
+                    if (obj["Speed"] != null)
+                    {
+                        return System.Convert.ToSingle(obj["Speed"]);
+                    }
+                }
+            }
+        }
+        catch
+        {
+        }
+        return 0;
     }
 }

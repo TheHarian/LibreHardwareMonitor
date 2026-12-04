@@ -142,6 +142,9 @@ namespace LibreHardwareMonitor.UI
             this.webMenuItemSeparator = new System.Windows.Forms.ToolStripSeparator();
             this.webMenuItem = new System.Windows.Forms.ToolStripMenuItem();
             this.runWebServerMenuItem = new System.Windows.Forms.ToolStripMenuItem();
+            this.menuItem4 = new System.Windows.Forms.ToolStripMenuItem();
+            this.runSerialMenuItem = new System.Windows.Forms.ToolStripMenuItem();
+            this.serialConfigMenuItem = new System.Windows.Forms.ToolStripMenuItem();
             this.serverInterfacePortMenuItem = new System.Windows.Forms.ToolStripMenuItem();
             this.authWebServerMenuItem = new System.Windows.Forms.ToolStripMenuItem();
             this.helpMenuItem = new System.Windows.Forms.ToolStripMenuItem();
@@ -490,7 +493,8 @@ namespace LibreHardwareMonitor.UI
             this.fileRotationMethod,
             this.sensorValuesTimeWindowMenuItem,
             this.webMenuItemSeparator,
-            this.webMenuItem});
+            this.webMenuItem,
+            this.menuItem4});
             this.optionsMenuItem.Name = "optionsMenuItem";
             this.optionsMenuItem.Size = new System.Drawing.Size(61, 20);
             this.optionsMenuItem.Text = "Options";
@@ -999,6 +1003,25 @@ namespace LibreHardwareMonitor.UI
             this.authWebServerMenuItem.Text = "Authentication";
             this.authWebServerMenuItem.Click += new System.EventHandler(this.AuthWebServerMenuItem_Click);
             //
+            // menuItem4
+            //
+            this.menuItem4.Name = "menuItem4";
+            this.menuItem4.DropDownItems.AddRange(new System.Windows.Forms.ToolStripItem[] {
+            this.runSerialMenuItem,
+            this.serialConfigMenuItem});
+            this.menuItem4.Text = "Serial";
+            //
+            // runSerialMenuItem
+            //
+            this.runSerialMenuItem.Name = "runSerialMenuItem";
+            this.runSerialMenuItem.Text = "Run";
+            //
+            // serialConfigMenuItem
+            //
+            this.serialConfigMenuItem.Name = "SerialConfigMenuItem";
+            this.serialConfigMenuItem.Text = "Config";
+            this.serialConfigMenuItem.Click += new System.EventHandler(this.serialConfigMenuItem_Click);
+            //
             // helpMenuItem
             //
             this.helpMenuItem.DropDownItems.AddRange(new System.Windows.Forms.ToolStripItem[] {
@@ -1104,7 +1127,7 @@ namespace LibreHardwareMonitor.UI
             this.MainMenuStrip = this.mainMenu;
             this.Name = "MainForm";
             this.StartPosition = System.Windows.Forms.FormStartPosition.Manual;
-            this.Text = "Libre Hardware Monitor";
+            this.Text = "Libre Hardware Monitor SerialPort edition";
             this.Load += new System.EventHandler(this.MainForm_Load);
             this.ResizeEnd += new System.EventHandler(this.MainForm_MoveOrResize);
             this.Move += new System.EventHandler(this.MainForm_MoveOrResize);
@@ -1225,6 +1248,9 @@ namespace LibreHardwareMonitor.UI
         private ToolStripRadioButtonMenuItem timeWindow12hMenuItem;
         private ToolStripRadioButtonMenuItem timeWindow24hMenuItem;
         private System.Windows.Forms.ToolStripMenuItem authWebServerMenuItem;
+        private System.Windows.Forms.ToolStripMenuItem menuItem4;
+        private System.Windows.Forms.ToolStripMenuItem runSerialMenuItem;
+        private System.Windows.Forms.ToolStripMenuItem serialConfigMenuItem;
         private System.Windows.Forms.ToolStripMenuItem psuMenuItem;
         private System.Windows.Forms.ToolStripMenuItem batteryMenuItem;
         private System.ComponentModel.BackgroundWorker backgroundUpdater;
